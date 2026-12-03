@@ -75,7 +75,7 @@
 
 <div id="menu" class="screen">
   <h1>🏐 ODBOJKA</h1>
-  <p>Set do 11 · pobjednik je tko prvi osvoji 2 seta</p>
+  <p>Set do 11 · pobjednik je tko prvi osvoji 2 seta <small style="opacity:.6">· v5</small></p>
   <div class="pick">
     <div class="pickrow"><span class="lbl">Tvoj lik</span></div>
   </div>
@@ -306,22 +306,43 @@ function layoutPads(w, h) {
   set(P('jump'), w - s - m, bottom);               // desni palac: skok i moć
   set(P('power'), w - s - m, bottom - s - gap);
 }
-function handleTouches(e) {
-  e.preventDefault();
+// Dodiri: prate se SVI aktivni prsti (pointer događaji za dodir/miš/olovku + touch kao rezerva)
+const activePtr = new Map();     // pointerId -> [x, y]
+let touchPts = [];               // iz touch događaja
+function recomputePads() {
   touchState = {};
   const rects = pads.map(el => [el, el.getBoundingClientRect()]);
-  for (const t of e.touches) {
+  const pts = [...activePtr.values(), ...touchPts];
+  for (const [x, y] of pts) {
     for (const [el, r] of rects) {
-      if (!r.width) continue;                        // skrivena tipka (fixed elementi nemaju offsetParent!)
-      const pad = 12;
-      if (t.clientX >= r.left - pad && t.clientX <= r.right + pad && t.clientY >= r.top - pad && t.clientY <= r.bottom + pad) touchState[el.dataset.k] = true;
+      if (!r.width) continue;                        // skrivena tipka
+      const pad = 14;
+      if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) touchState[el.dataset.k] = true;
     }
   }
   for (const el of pads) el.classList.toggle('on', !!touchState[el.dataset.k]);
 }
-for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
-  cv.addEventListener(ev, handleTouches, { passive: false });
+function isUi(t) { return t && t.closest && t.closest('button, a, input, .screen:not(.hidden), #gsw'); }
+function onPtr(e) {
+  if (e.type === 'pointerdown' && isUi(e.target)) return;
+  if (e.type === 'pointerdown' || (e.type === 'pointermove' && activePtr.has(e.pointerId))) {
+    if (e.pointerType === 'mouse' && e.buttons === 0) { activePtr.delete(e.pointerId); }
+    else activePtr.set(e.pointerId, [e.clientX, e.clientY]);
+  } else if (e.type === 'pointerup' || e.type === 'pointercancel' || e.type === 'lostpointercapture') {
+    activePtr.delete(e.pointerId);
+  } else return;
+  recomputePads();
 }
+for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) window.addEventListener(ev, onPtr, { passive: true });
+function handleTouches(e) {
+  touchPts = [...e.touches].filter(t => !isUi(t.target)).map(t => [t.clientX, t.clientY]);
+  if (e.cancelable && !isUi(e.target)) e.preventDefault();
+  recomputePads();
+}
+for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+  window.addEventListener(ev, handleTouches, { passive: false });
+}
+window.addEventListener('blur', () => { activePtr.clear(); touchPts = []; recomputePads(); });
 if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) {
   document.body.classList.add('touch');
   document.getElementById('keysInfo').textContent = 'Lijevi palac: ◀ ▶ kretanje · desni palac: ▲ skok i ⚡ super moć (kad se napuni)';
