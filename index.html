@@ -75,7 +75,7 @@
 
 <div id="menu" class="screen">
   <h1>🏐 ODBOJKA</h1>
-  <p>Set do 11 · pobjednik je tko prvi osvoji 2 seta <small style="opacity:.6">· v5</small></p>
+  <p>Set do 11 · pobjednik je tko prvi osvoji 2 seta <small style="opacity:.6">· v6</small></p>
   <div class="pick">
     <div class="pickrow"><span class="lbl">Tvoj lik</span></div>
   </div>
@@ -125,6 +125,7 @@
 <script>
 (() => {
 // ---------- konstante (logički svijet 960 x 540) ----------
+const DT = 1 / 120;
 let W = 960; const H = 540;   // širina se prilagođava ekranu (lopta ide do samog ruba)
 const GROUND = 470;
 let NET_X = W / 2, TOP = 0; const NET_HW = 6, NET_TOP = 285;
@@ -216,7 +217,7 @@ function startServe() {
   const s = players[server];
   ball.x = s.home + (server === 0 ? 10 : -10);
   ball.y = GROUND - 250;
-  ball.vx = 0; ball.vy = 0; ball.held = true; ball.portal = -1;
+  ball.vx = 0; ball.vy = 0; ball.held = true; ball.portal = -1; pendingLand = 0;
   mode = 'serve'; timer = 1.0;
   ai.err = (Math.random() - 0.5) * 50;
 }
@@ -272,9 +273,9 @@ function showOver(w) {
   hideAll();
   document.getElementById('overTitle').textContent = w === me ? 'Pobjeda! 🏆' : name(w) + (solo ? ' (računalo)' : '') + ' pobjeđuje';
   document.getElementById('overSets').textContent = 'Setovi ' + sets[0] + ' : ' + sets[1] + '  (' + setLog.map(s => s[0] + '-' + s[1]).join(', ') + ')';
-  const guest = online && net && net.role === 'guest';
-  document.getElementById('btnAgain').style.display = guest ? 'none' : '';
-  document.getElementById('overWait').textContent = guest ? 'Domaćin može pokrenuti novu igru.' : '';
+  const gst = online && net && net.role === 'guest';
+  document.getElementById('btnAgain').style.display = gst ? 'none' : '';
+  document.getElementById('overWait').textContent = gst ? 'Domaćin može pokrenuti novu igru.' : '';
   document.getElementById('over').classList.remove('hidden');
 }
 
@@ -410,12 +411,21 @@ function step(dt) {
   if (mode === 'play') {
     updateBall(dt);
     collideSmokes();
-    for (const p of players) collidePlayer(p);
+    hitFlag = false;
+    for (const p of players) if (!(online && p.i !== me)) collidePlayer(p);
+    if (hitFlag) lastHostHitAt = performance.now();
     if (ball.y + BR >= GROUND) {
       ball.y = GROUND - BR;
       const winner = ball.x < NET_X ? 1 : 0;
-      ball.vy = -Math.abs(ball.vy) * 0.35; ball.vx *= 0.5;
-      pointTo(winner);
+      if (online && winner === 0) {
+        // lopta pala na gostovoj strani: gost je možda udario prije (njegov udarac kasni mrežom) -> kratko čekanje
+        if (!pendingLand) pendingLand = performance.now();
+        ball.vx = 0; ball.vy = 0;
+        if (performance.now() - pendingLand > LAND_GRACE) { pendingLand = 0; ball.vy = -60; pointTo(winner); }
+      } else {
+        ball.vy = -Math.abs(ball.vy) * 0.35; ball.vx *= 0.5;
+        pointTo(winner);
+      }
     }
   } else if (mode === 'point' || mode === 'setover') {
     // lopta se još malo kotrlja
@@ -503,6 +513,8 @@ function applyGravity(p, dt) {
 function updatePlayers(dt) {
   for (const p of players) {
     if (online && p.i !== me) {                    // tuđi lik: pozicija stiže mrežom, između poruka samo pad/klizanje
+      p.ex = (p.ex || 0) * Math.exp(-dt * 10); p.ey = (p.ey || 0) * Math.exp(-dt * 10);
+      if (net && net.role === 'guest') continue;
       applyGravity(p, dt);
       const R = PR * p.s;
       p.x = p.i === 0 ? Math.max(R, Math.min(NET_X - NET_HW - R, p.x)) : Math.max(NET_X + NET_HW + R, Math.min(W - R, p.x));
@@ -553,6 +565,7 @@ function updateBall(dt) {
   }
 }
 
+let hitFlag = false;
 function collidePlayer(p) {
   // lik = dva kruga: tijelo + glava
   collideCircle(p, p.x, p.y - HEAD_DY * p.s, HR * p.s) || collideCircle(p, p.x, p.y, PR * p.s);
@@ -577,6 +590,7 @@ function collideCircle(p, cx, cy, r) {
   if (sp > B_MAX) { vx *= B_MAX / sp; vy *= B_MAX / sp; }
   ball.vx = vx; ball.vy = vy;
   p.hitCd = 0.08;
+  hitFlag = true;
   // Fića s aktivnom moći "nabije" loptu portalom; dodir protivnika ga poništi
   ball.portal = (charOf(p) === 'fico' && p.power > 0) ? p.i : -1;
   return true;
@@ -685,6 +699,10 @@ function drawPortalEdges() {
 }
 
 function drawPlayer(p) {
+  if (p.ex || p.ey) { const ox = p.x, oy = p.y; p.x += p.ex || 0; p.y += p.ey || 0; try { drawPlayerAt(p); } finally { p.x = ox; p.y = oy; } return; }
+  drawPlayerAt(p);
+}
+function drawPlayerAt(p) {
   const c = COLORS[p.i], ch = CHARS[pick[p.i]];
   const ps = p.s;
   // Lucijin trag brzine
@@ -828,11 +846,11 @@ function lighten(hex) {
 
 // ---------- petlja ----------
 let last = performance.now(), acc = 0;
-const DT = 1 / 120;
 function frame(now) {
   let el = (now - last) / 1000; last = now;
   if (el > 0.1) el = 0.1;
   const guest = online && net && net.role === 'guest';
+  if (guest) guestRender(now);
   if (guest ? (mode !== 'menu' && mode !== 'over') : (mode !== 'pause' && mode !== 'menu' && mode !== 'over')) {
     acc += el;
     while (acc >= DT) { guest ? guestStep(DT) : step(DT); acc -= DT; }
@@ -908,7 +926,7 @@ function onHostMsg(m) {
     net.guestId = m.id; net.lastRx = now;
     pick[0] = myPick; pick[1] = Math.min(3, Math.max(0, m.ch | 0));
     fixedW = Math.max(naturalW(), Math.min(1600, m.W | 0));
-    online = true; me = 0; solo = false; netPower = false;
+    online = true; me = 0; solo = false; netPower = false; guestHitSeq = 0; pendingLand = 0;
     resize();
     net.bus.pub(TOPIC + net.code + '/h', { t: 'start', id: m.id, ch: myPick, W: fixedW });
     newMatch(false);
@@ -918,8 +936,13 @@ function onHostMsg(m) {
   net.lastRx = now;
   if (m.t === 'i' && online) {
     const p = players[1];
+    const ox = p.x, oy = p.y;
     p.x = +m.x || p.x; p.y = +m.y || p.y; p.vx = +m.vx || 0; p.vy = +m.vy || 0; p.ground = !!m.g;
+    p.ex = (p.ex || 0) + ox - p.x; p.ey = (p.ey || 0) + oy - p.y;   // glatki ispravak umjesto skoka
+    if (Math.hypot(p.ex, p.ey) > 120) { p.ex = 0; p.ey = 0; }
     if (m.pw) netPower = true;
+  } else if (m.t === 'hit' && online && Array.isArray(m.b)) {
+    applyGuestHit(m);
   } else if (m.t === 'bye') dropNet('Prijatelj je izašao iz igre.');
 }
 
@@ -944,7 +967,7 @@ async function joinRoom(code) {
 function onGuestMsg(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'start' && m.id === net.id) {
-    online = true; me = 1; solo = false; guestRs = -1;
+    online = true; me = 1; solo = false; guestRs = -1; snapBuf = []; clockOff = null; appliedHt = -1; localBall = false; guestHitSeq = 0;
     pick[0] = Math.min(3, Math.max(0, m.ch | 0)); pick[1] = myPick;
     fixedW = Math.max(800, Math.min(1600, m.W | 0));
     resize();
@@ -959,34 +982,103 @@ function onGuestMsg(m) {
   }
   if (!online) return;
   net.lastRx = performance.now();
-  if (m.t === 's') applySnap(m);
+  if (m.t === 's') onSnap(m);
   else if (m.t === 'bye') dropNet('Prijatelj je izašao iz igre.');
 }
 
 const r1 = v => Math.round(v * 10) / 10;
+const SEND_MS = 100;        // ~10 poruka/s: javni posrednik odbacuje višak (isto kao u Kartelosz Areni)
+const INTERP = 170;         // gost prikazuje domaćinovo stanje s malim zakašnjenjem i glatko između poruka
+const LAND_GRACE = 550;     // koliko domaćin čeka gostov udarac kad lopta padne na gostovu stranu
+let pendingLand = 0, guestHitSeq = 0, lastHostHitAt = 0;
+
 function snapshot() {
-  return { t: 's', m: mode,
+  return { t: 's', ht: Math.round(performance.now()), m: mode, gh: guestHitSeq,
     b: [r1(ball.x), r1(ball.y), r1(ball.vx), r1(ball.vy), +ball.spin.toFixed(2), ball.portal, ball.held ? 1 : 0],
     p: players.map(p => [r1(p.x), r1(p.y), r1(p.vx), r1(p.vy), +p.s.toFixed(3), +p.power.toFixed(2), +p.charge.toFixed(3), +p.squash.toFixed(2), p.ground ? 1 : 0]),
     sm: smokes.map(c => [r1(c.x), r1(c.y), r1(c.r), c.owner, +c.ph.toFixed(2), +(c.hit || 0).toFixed(2), r1(c.vx)]),
     sc: score, st: sets, sv: server, bn: banner, bs: bannerSub, ls: lastScorer, px: +portalFx.toFixed(2),
     pf: powerFlash ? [powerFlash.i, +powerFlash.t.toFixed(2), powerFlash.text] : 0, rs: resetSeq, w: matchWinner, lg: setLog };
 }
+
+// domaćin: gost javlja da je udario loptu (u domaćinovom vremenu bt) -> postavi loptu i odsimuliraj do sada
+function applyGuestHit(m) {
+  if ((m.seq | 0) <= guestHitSeq) return;
+  guestHitSeq = m.seq | 0;
+  const now = performance.now();
+  if (mode !== 'play') return;
+  if (m.bt < lastHostHitAt) return;                         // u međuvremenu je domaćin udario loptu
+  if (!pendingLand && ball.y + BR >= GROUND - 1) return;
+  pendingLand = 0;
+  [ball.x, ball.y, ball.vx, ball.vy] = m.b.map(Number);
+  ball.portal = m.pt === 1 ? 1 : -1;
+  let t = Math.min(0.6, Math.max(0, (now - m.bt) / 1000));
+  while (t > 0) { const d = Math.min(DT, t); updateBall(d); collideSmokes(); t -= d; if (ball.y + BR >= GROUND) break; }
+}
+
+// ----- gost -----
+let snapBuf = [], clockOff = null, appliedHt = -1, localBall = false, localSeq = 0, localUntil = 0, renderHt = 0;
+function onSnap(m) {
+  const now = performance.now();
+  const d = now - m.ht;
+  if (clockOff === null || d < clockOff) clockOff = d; else clockOff += (d - clockOff) * 0.02;
+  if (snapBuf.length && m.ht <= snapBuf[snapBuf.length - 1].ht) return;
+  snapBuf.push(m);
+  if (snapBuf.length > 40) snapBuf.shift();
+}
+function herm(p0, v0, p1, v1, dt, t) {
+  const t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * p0 + (t3 - 2 * t2 + t) * dt * v0 + (-2 * t3 + 3 * t2) * p1 + (t3 - t2) * dt * v1;
+}
+function guestRender(now) {
+  if (!snapBuf.length || clockOff === null) return;
+  const rt = now - clockOff - INTERP;
+  renderHt = rt;
+  while (snapBuf.length > 2 && snapBuf[1].ht <= rt) snapBuf.shift();
+  const a = snapBuf[0], b = snapBuf[1];
+  if (a.ht !== appliedHt) { appliedHt = a.ht; applySnap(a); }
+  if (localBall && (a.gh >= localSeq || now > localUntil)) localBall = false;
+  const h = players[0];
+  if (b && rt >= a.ht) {
+    const span = (b.ht - a.ht) / 1000, t = Math.min(1, (rt - a.ht) / (b.ht - a.ht));
+    const A = a.p[0], B = b.p[0];
+    h.x = herm(A[0], A[2], B[0], B[2], span, t); h.y = herm(A[1], A[3], B[1], B[3], span, t);
+    h.vx = A[2] + (B[2] - A[2]) * t; h.vy = A[3] + (B[3] - A[3]) * t;
+    if (!localBall && b.m === a.m) {
+      const ba = a.b, bb = b.b;
+      if (Math.abs(bb[0] - ba[0]) > W / 2) { ball.x = t < 0.5 ? ba[0] : bb[0]; ball.y = t < 0.5 ? ba[1] : bb[1]; }   // portal
+      else { ball.x = herm(ba[0], ba[2], bb[0], bb[2], span, t); ball.y = herm(ba[1], ba[3], bb[1], bb[3], span, t); }
+      ball.vx = ba[2] + (bb[2] - ba[2]) * t; ball.vy = ba[3] + (bb[3] - ba[3]) * t;
+      ball.spin = ba[4] + (bb[4] - ba[4]) * t;
+      ball.y = Math.min(ball.y, GROUND - BR);
+    }
+    if (a.sm.length === b.sm.length) smokes.forEach((c, k) => { c.x = a.sm[k][0] + (b.sm[k][0] - a.sm[k][0]) * t; c.y = a.sm[k][1] + (b.sm[k][1] - a.sm[k][1]) * t; });
+  } else if (rt > a.ht) {
+    // nema novije poruke (zakasnila je): kratko nastavi po brzini
+    const e = Math.min(0.25, (rt - a.ht) / 1000), A = a.p[0];
+    h.x = A[0] + A[2] * e;
+    if (!localBall && a.m === 'play' && !a.b[6]) {
+      ball.x = a.b[0] + a.b[2] * e; ball.y = Math.min(GROUND - BR, a.b[1] + a.b[3] * e + 0.5 * B_GRAV * e * e);
+    }
+  }
+}
 function applySnap(m) {
   const prevMode = mode, prevPts = score[0] + score[1];
   mode = String(m.m);
-  [ball.x, ball.y, ball.vx, ball.vy, ball.spin, ball.portal] = m.b; ball.held = !!m.b[6];
+  if (!localBall) { [ball.x, ball.y, ball.vx, ball.vy, ball.spin, ball.portal] = m.b; }
+  ball.held = !!m.b[6];
   const h = players[0], a = m.p[0];
   [h.x, h.y, h.vx, h.vy, h.s, h.power, h.charge, h.squash] = a; h.ground = !!a[8];
   const g = players[1], b = m.p[1];
   g.s = b[4]; g.power = b[5]; g.charge = b[6];
-  smokes = m.sm.map(c => ({ x: c[0], y: c[1], r: c[2], owner: c[3], ph: c[4], hit: c[5], vx: c[6], born: 0 }));
+  const keep = smokes.length === m.sm.length;
+  smokes = m.sm.map((c, k) => ({ x: c[0], y: c[1], r: c[2], owner: c[3], ph: c[4], hit: c[5], vx: c[6], born: keep ? smokes[k].born : performance.now() }));
   score = m.sc; sets = m.st; server = m.sv; banner = m.bn; bannerSub = m.bs; lastScorer = m.ls; portalFx = m.px;
   powerFlash = m.pf ? { i: m.pf[0], t: m.pf[1], text: m.pf[2] } : null;
   setLog = m.lg || [];
-  if (score[0] + score[1] !== prevPts) shake = 0.25;
+  if (score[0] + score[1] !== prevPts) { shake = 0.25; localBall = false; }
   if (m.rs !== guestRs) {            // novi servis: moj lik na početnu poziciju
-    guestRs = m.rs;
+    guestRs = m.rs; localBall = false;
     g.x = g.home; g.y = GROUND - PR * g.s; g.vx = 0; g.vy = 0; g.ground = true;
   }
   if (mode === 'over' && prevMode !== 'over') showOver(m.w);
@@ -997,13 +1089,21 @@ function applySnap(m) {
 function guestStep(dt) {
   readInput();
   if (mode === 'serve' || mode === 'play') updatePlayers(dt);
-  else for (const p of players) { p.vx *= 0.8; applyGravity(p, dt); }
-  // lopta i dim se nastavljaju kretati do sljedeće poruke domaćina
+  else { const p = players[me]; p.vx *= 0.8; applyGravity(p, dt); }
   if (mode === 'play') {
-    updateBall(dt); collideSmokes();
-    if (ball.y + BR > GROUND) { ball.y = GROUND - BR; ball.vy = 0; }
+    if (localBall) {                 // nakon mog udarca lopta leti kod mene odmah, dok domaćin ne potvrdi
+      updateBall(dt); collideSmokes();
+      if (ball.y + BR > GROUND) { ball.y = GROUND - BR; ball.vy = 0; ball.vx = 0; }
+    }
+    hitFlag = false;
+    collidePlayer(players[me]);
+    if (hitFlag && net) {            // ja sam udario loptu: javi domaćinu stanje lopte u njegovom vremenu
+      localBall = true; localSeq = ++guestHitSeq; localUntil = performance.now() + 2500;
+      net.bus.pub(TOPIC + net.code + '/g', { t: 'hit', id: net.id, seq: localSeq, bt: Math.round(renderHt),
+        b: [r1(ball.x), r1(ball.y), r1(ball.vx), r1(ball.vy)], pt: ball.portal === 1 ? 1 : 0 });
+    }
   }
-  for (const c of smokes) { c.x += c.vx * dt; c.ph += dt; c.hit = Math.max(0, (c.hit || 0) - dt); }
+  for (const c of smokes) { c.ph += dt; c.hit = Math.max(0, (c.hit || 0) - dt); }
   portalFx = Math.max(0, portalFx - dt);
   if (powerFlash) { powerFlash.t -= dt; if (powerFlash.t <= 0) powerFlash = null; }
   for (const p of players) {
@@ -1015,7 +1115,7 @@ let guestPw = false;
 function netTick(now) {
   if (!net) return;
   if (net.role === 'guest' && input[me].power) guestPw = true;
-  if (now - lastSend >= 50) {          // 20 poruka u sekundi
+  if (now - lastSend >= SEND_MS) {
     lastSend = now;
     if (net.role === 'host') net.bus.pub(TOPIC + net.code + '/h', snapshot());
     else {
