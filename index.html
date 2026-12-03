@@ -33,8 +33,12 @@
     background: rgba(255,255,255,.25) center/cover no-repeat; cursor: pointer; padding: 0; font-size: 0; position: relative; box-shadow: none !important; }
   .face span { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); font-size: clamp(10px, 2.2vh, 13px);
     background: rgba(0,0,0,.55); color: #fff; border-radius: 6px; padding: 0 5px; white-space: nowrap; font-weight: 700; }
-  .screen .pickrow[data-p="0"] .face.sel { border-color: #ff6b5e; background-color: rgba(255,107,94,.5); }
-  .screen .pickrow[data-p="1"] .face.sel { border-color: #3f8cff; background-color: rgba(63,140,255,.5); }
+  .screen .face.sel { border-color: #ffd84a; background-color: rgba(255,216,74,.45); }
+  .lbl { color: #ffe9a0; }
+  #codeIn { font: inherit; font-size: clamp(22px, 6vh, 36px); font-weight: 800; width: 5.2em; text-align: center; letter-spacing: .2em;
+    border: 0; border-radius: 14px; padding: .25em .3em; color: #1f4e79; user-select: text; -webkit-user-select: text; }
+  #roomCode { font-size: clamp(44px, 14vh, 96px); font-weight: 900; letter-spacing: .15em; color: #ffe36e; text-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  .hidden2 { display: none !important; }
   .keys { font-size: clamp(12px, 2.6vh, 16px); opacity: .85; line-height: 1.5; }
 
   #pauseBtn { position: fixed; top: 10px; left: 10px; z-index: 5; width: 40px; height: 40px;
@@ -44,15 +48,12 @@
     background: rgba(255,255,255,.28); border: 3px solid rgba(255,255,255,.6); color: rgba(255,255,255,.95);
     font-size: 30px; align-items: center; justify-content: center; pointer-events: none; }
   .pad.on { background: rgba(255,255,255,.6); }
-  .pad.p1 { border-color: rgba(255,120,105,.85); }
-  .pad.p2 { border-color: rgba(80,150,255,.85); }
   .pad.pw { opacity: .45; }
   .pad.pw.ready { opacity: 1; background: rgba(255,220,80,.55); border-color: #ffd84a; animation: glow 0.8s ease-in-out infinite alternate; }
   .pad.pw.active { opacity: 1; background: rgba(255,220,80,.85); border-color: #fff; }
   @keyframes glow { from { box-shadow: 0 0 4px #ffd84a; } to { box-shadow: 0 0 22px #ffd84a; } }
   .powers { font-size: clamp(11px, 2.4vh, 15px); opacity: .9; line-height: 1.45; }
   body.touch.playing .pad { display: flex; }
-  body.touch.solo .pad.p2 { display: none !important; }
 
   #rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center;
     gap: 18px; background: #1f4e79; color: #fff; font-size: 22px; text-align: center; padding: 20px; }
@@ -66,32 +67,39 @@
 
 <button id="pauseBtn" title="Pauza">❚❚</button>
 
-<!-- touch tipke: p1 lijevo, p2 desno -->
-<div class="pad p1" data-p="0" data-k="left">◀</div>
-<div class="pad p1" data-p="0" data-k="right">▶</div>
-<div class="pad p1" data-p="0" data-k="jump">▲</div>
-<div class="pad p2" data-p="1" data-k="left">◀</div>
-<div class="pad p2" data-p="1" data-k="right">▶</div>
-<div class="pad p2" data-p="1" data-k="jump">▲</div>
-<div class="pad p1 pw" data-p="0" data-k="power">⚡</div>
-<div class="pad p2 pw" data-p="1" data-k="power">⚡</div>
+<!-- touch tipke: ◀ ▶ lijevi palac, ▲ ⚡ desni palac -->
+<div class="pad" data-k="left">◀</div>
+<div class="pad" data-k="right">▶</div>
+<div class="pad" data-k="jump">▲</div>
+<div class="pad pw" data-k="power">⚡</div>
 
 <div id="menu" class="screen">
   <h1>🏐 ODBOJKA</h1>
   <p>Set do 11 · pobjednik je tko prvi osvoji 2 seta</p>
   <div class="pick">
-    <div class="pickrow" data-p="0"><span class="lbl red">Lijevo</span></div>
-    <div class="pickrow" data-p="1"><span class="lbl blue">Desno</span></div>
+    <div class="pickrow"><span class="lbl">Tvoj lik</span></div>
   </div>
   <div class="btns">
-    <button class="red" id="btn2p">2 igrača</button>
-    <button class="blue" id="btn1p">Protiv računala</button>
+    <button class="red" id="btnHost">Napravi sobu</button>
+    <button class="blue" id="btnJoin">Uđi u sobu</button>
+    <button id="btn1p">Protiv računala</button>
   </div>
   <div class="powers">⚡ Super moći: <b>Mirza</b> – oblaci dima odbijaju loptu · <b>Lucija</b> – brzina i veći skok ·
     <b>Uroš</b> – postaje div · <b>Fićo</b> – lopta prolazi kroz rub iza njega i izlazi na protivničkoj strani</div>
   <div class="keys" id="keysInfo">
-    Lijevi: <b>A</b> / <b>D</b> kretanje, <b>W</b> skok, <b>S</b> moć &nbsp;·&nbsp; Desni: <b>←</b> / <b>→</b> kretanje, <b>↑</b> skok, <b>↓</b> moć
+    Tipke: <b>←</b> <b>→</b> (ili <b>A</b> <b>D</b>) kretanje · <b>↑</b> (<b>W</b>) skok · <b>↓</b> (<b>S</b>) super moć
   </div>
+</div>
+
+<div id="room" class="screen hidden">
+  <h1 id="roomTitle">Soba</h1>
+  <div id="roomCode"></div>
+  <p id="roomStatus"></p>
+  <div id="joinBox" class="btns">
+    <input id="codeIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="šifra" autocomplete="off">
+    <button class="blue" id="btnGo">Uđi</button>
+  </div>
+  <div class="btns"><button id="btnCancel">Odustani</button></div>
 </div>
 
 <div id="pause" class="screen hidden">
@@ -109,6 +117,7 @@
     <button id="btnAgain">Igraj ponovno</button>
     <button id="btnMenu">Izbornik</button>
   </div>
+  <p id="overWait"></p>
 </div>
 
 <div id="rotate"><div class="phone"></div><div>Okreni mobitel na ležeće</div></div>
@@ -142,23 +151,17 @@ const CHARS = [
   { id: 'fico', name: 'Fićo', feet: '#2d3a44' },
 ];
 for (const c of CHARS) { c.img = new Image(); c.img.src = SPRITES[c.id]; }
-const pick = [0, 1];         // odabrani lik za lijevog i desnog igrača
-for (const row of document.querySelectorAll('.pickrow')) {
-  const p = +row.dataset.p;
-  CHARS.forEach((c, k) => {
-    const b = document.createElement('button');
-    b.className = 'face'; b.style.backgroundImage = 'url(' + SPRITES[c.id] + ')';
-    b.innerHTML = '<span>' + c.name + '</span>';
-    b.onclick = () => { pick[p] = k; refreshPick(); };
-    row.appendChild(b);
-  });
-}
-function refreshPick() {
-  for (const row of document.querySelectorAll('.pickrow')) {
-    const p = +row.dataset.p;
-    [...row.querySelectorAll('.face')].forEach((b, k) => b.classList.toggle('sel', k === pick[p]));
-  }
-}
+const pick = [0, 1];         // lik lijevog (0) i desnog (1) igrača
+let myPick = Math.min(3, Math.max(0, +(localStorage.getItem('odbojkaLik') || 0) || 0));
+const pickRow = document.querySelector('.pickrow');
+CHARS.forEach((c, k) => {
+  const b = document.createElement('button');
+  b.className = 'face'; b.style.backgroundImage = 'url(' + SPRITES[c.id] + ')';
+  b.innerHTML = '<span>' + c.name + '</span>';
+  b.onclick = () => { myPick = k; try { localStorage.setItem('odbojkaLik', k); } catch (e) {} refreshPick(); };
+  pickRow.appendChild(b);
+});
+function refreshPick() { [...pickRow.querySelectorAll('.face')].forEach((b, k) => b.classList.toggle('sel', k === myPick)); }
 refreshPick();
 
 // ---------- canvas ----------
@@ -170,7 +173,7 @@ function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const oldW = W;
-  W = Math.max(800, Math.round(H * w / h));   // svijet je širok koliko i ekran
+  W = fixedW || naturalW();                     // svijet je širok koliko i ekran (online: zajednička širina)
   NET_X = W / 2;
   scale = Math.min(w / W, h / H);
   offX = (w - W * scale) / 2; offY = (h - H * scale) / 2;
@@ -183,6 +186,8 @@ function resize() {
   layoutPads(w, h);
 }
 window.addEventListener('resize', resize);
+function naturalW() { return Math.max(800, Math.round(H * window.innerWidth / window.innerHeight)); }
+function ceilY() { return online ? 0 : TOP; }   // strop: online isti za oba mobitela
 
 // ---------- stanje ----------
 const players = [mkPlayer(0), mkPlayer(1)];
@@ -190,6 +195,7 @@ const ball = { x: 0, y: 0, vx: 0, vy: 0, spin: 0, held: false, portal: -1 };
 let smokes = [], portalFx = 0;              // Mirzini oblaci dima
 let mode = 'menu';           // menu | serve | play | point | setover | over | pause
 let solo = false;
+let online = false, me = 0, fixedW = 0, resetSeq = 0, matchWinner = -1;  // me = moj igrač (0 lijevo, 1 desno)
 let score = [0, 0], sets = [0, 0];
 let server = 0, timer = 0, banner = '', bannerSub = '', lastScorer = -1;
 let setLog = [];
@@ -201,6 +207,7 @@ function mkPlayer(i) {
 }
 
 function resetPositions() {
+  resetSeq++;
   for (const p of players) { p.x = p.home; p.y = GROUND - PR * p.s; p.vx = 0; p.vy = 0; p.ground = true; p.hitCd = 0; }
 }
 
@@ -215,8 +222,7 @@ function startServe() {
 }
 
 function newMatch(isSolo) {
-  solo = isSolo;
-  document.body.classList.toggle('solo', solo);
+  solo = isSolo; matchWinner = -1;
   score = [0, 0]; sets = [0, 0]; setLog = []; smokes = [];
   for (const p of players) { p.charge = 0; p.power = 0; p.s = 1; }
   server = Math.random() < 0.5 ? 0 : 1;
@@ -257,11 +263,18 @@ let afterPoint = null;
 function name(i) { return CHARS[pick[i]].name; }
 
 function endMatch(w) {
-  mode = 'over';
+  mode = 'over'; matchWinner = w;
+  showOver(w);
+}
+function showOver(w) {
   document.body.classList.remove('playing');
   document.getElementById('pauseBtn').style.display = 'none';
-  document.getElementById('overTitle').textContent = (solo && w === 1 ? name(1) + ' (računalo) pobjeđuje' : name(w) + ' pobjeđuje! 🏆');
+  hideAll();
+  document.getElementById('overTitle').textContent = w === me ? 'Pobjeda! 🏆' : name(w) + (solo ? ' (računalo)' : '') + ' pobjeđuje';
   document.getElementById('overSets').textContent = 'Setovi ' + sets[0] + ' : ' + sets[1] + '  (' + setLog.map(s => s[0] + '-' + s[1]).join(', ') + ')';
+  const guest = online && net && net.role === 'guest';
+  document.getElementById('btnAgain').style.display = guest ? 'none' : '';
+  document.getElementById('overWait').textContent = guest ? 'Domaćin može pokrenuti novu igru.' : '';
   document.getElementById('over').classList.remove('hidden');
 }
 
@@ -269,70 +282,59 @@ function endMatch(w) {
 const input = [{ left: false, right: false, jump: false, power: false }, { left: false, right: false, jump: false, power: false }];
 const keyState = {};
 const KEYMAP = {
-  KeyA: [0, 'left'], KeyD: [0, 'right'], KeyW: [0, 'jump'], Space: [0, 'jump'], KeyS: [0, 'power'],
-  ArrowLeft: [1, 'left'], ArrowRight: [1, 'right'], ArrowUp: [1, 'jump'], ArrowDown: [1, 'power'],
+  KeyA: 'left', KeyD: 'right', KeyW: 'jump', Space: 'jump', KeyS: 'power',
+  ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'power',
 };
 window.addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;
   if (KEYMAP[e.code]) { keyState[e.code] = true; e.preventDefault(); }
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
 });
 window.addEventListener('keyup', e => { if (KEYMAP[e.code]) keyState[e.code] = false; });
 
 const pads = [...document.querySelectorAll('.pad')];
-let touchState = [{}, {}];
+let touchState = {};
 function layoutPads(w, h) {
   const s = Math.max(58, Math.min(86, h * 0.17));
   const m = Math.max(12, h * 0.03);
   const gap = s * 0.25;
   const set = (el, x, y) => { el.style.width = el.style.height = s + 'px'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.fontSize = (s * 0.4) + 'px'; };
   const bottom = h - s - m;
-  const P = (p, k) => pads.find(el => el.dataset.p == p && el.dataset.k === k);
-  // igrač 1: ◀ ▶ dolje lijevo, ▲ iznad (ili desno dolje kad igra sam)
-  set(P(0, 'left'), m, bottom);
-  set(P(0, 'right'), m + s + gap, bottom);
-  if (solo) { set(P(0, 'jump'), w - s - m, bottom); set(P(0, 'power'), w - s - m, bottom - s - gap); }
-  else { set(P(0, 'jump'), m + s + gap, bottom - s - gap); set(P(0, 'power'), m, bottom - s - gap); }
-  // igrač 2: zrcalno desno
-  set(P(1, 'right'), w - s - m, bottom);
-  set(P(1, 'left'), w - 2 * s - gap - m, bottom);
-  set(P(1, 'jump'), w - 2 * s - gap - m, bottom - s - gap);
-  set(P(1, 'power'), w - s - m, bottom - s - gap);
+  const P = k => pads.find(el => el.dataset.k === k);
+  set(P('left'), m, bottom);                       // lijevi palac: kretanje
+  set(P('right'), m + s + gap, bottom);
+  set(P('jump'), w - s - m, bottom);               // desni palac: skok i moć
+  set(P('power'), w - s - m, bottom - s - gap);
 }
 function handleTouches(e) {
   e.preventDefault();
-  touchState = [{}, {}];
+  touchState = {};
   const rects = pads.map(el => [el, el.getBoundingClientRect()]);
   for (const t of e.touches) {
     for (const [el, r] of rects) {
       if (el.offsetParent === null) continue;
       const pad = 12;
-      if (t.clientX >= r.left - pad && t.clientX <= r.right + pad && t.clientY >= r.top - pad && t.clientY <= r.bottom + pad) {
-        touchState[+el.dataset.p][el.dataset.k] = true;
-      }
+      if (t.clientX >= r.left - pad && t.clientX <= r.right + pad && t.clientY >= r.top - pad && t.clientY <= r.bottom + pad) touchState[el.dataset.k] = true;
     }
   }
-  for (const el of pads) el.classList.toggle('on', !!touchState[+el.dataset.p][el.dataset.k]);
+  for (const el of pads) el.classList.toggle('on', !!touchState[el.dataset.k]);
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
   cv.addEventListener(ev, handleTouches, { passive: false });
 }
 if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) {
   document.body.classList.add('touch');
-  document.getElementById('keysInfo').textContent = 'Svaki igrač ima svoje tipke u svom kutu ekrana: ◀ ▶ kretanje, ▲ skok, ⚡ super moć (kad se napuni)';
+  document.getElementById('keysInfo').textContent = 'Lijevi palac: ◀ ▶ kretanje · desni palac: ▲ skok i ⚡ super moć (kad se napuni)';
 }
 
 function readInput() {
-  for (let i = 0; i < 2; i++) {
-    const ins = input[i];
-    ins.left = !!touchState[i].left; ins.right = !!touchState[i].right; ins.jump = !!touchState[i].jump; ins.power = !!touchState[i].power;
+  const ins = input[me];
+  ins.left = !!touchState.left; ins.right = !!touchState.right; ins.jump = !!touchState.jump; ins.power = !!touchState.power;
+  for (const code in KEYMAP) if (keyState[code]) ins[KEYMAP[code]] = true;
+  if (solo) aiControl(input[1 - me]);
+  if (online && net && net.role === 'host') {        // gost šalje samo pritisak moći, poziciju vodi sam
+    const r = input[1 - me]; r.left = r.right = r.jump = false; r.power = netPower; netPower = false;
   }
-  for (const code in KEYMAP) if (keyState[code]) {
-    const [p, k] = KEYMAP[code];
-    // u solo načinu strelice također upravljaju crvenim
-    const pi = (solo && p === 1) ? 0 : p;
-    input[pi][k] = true;
-  }
-  if (solo) aiControl(input[1]);
 }
 
 // ---------- računalo ----------
@@ -344,7 +346,7 @@ function predictLanding(targetY) {
     vy += B_GRAV * dt; x += vx * dt; y += vy * dt;
     if (x < BR) { x = BR; vx = -vx; }
     if (x > W - BR) { x = W - BR; vx = -vx; }
-    if (y < TOP + BR) { y = TOP + BR; vy = -vy; }
+    if (y < ceilY() + BR) { y = ceilY() + BR; vy = -vy; }
     if (vy > 0 && y >= targetY) return x;
   }
   return x;
@@ -479,6 +481,13 @@ function applyGravity(p, dt) {
 
 function updatePlayers(dt) {
   for (const p of players) {
+    if (online && p.i !== me) {                    // tuđi lik: pozicija stiže mrežom, između poruka samo pad/klizanje
+      applyGravity(p, dt);
+      const R = PR * p.s;
+      p.x = p.i === 0 ? Math.max(R, Math.min(NET_X - NET_HW - R, p.x)) : Math.max(NET_X + NET_HW + R, Math.min(W - R, p.x));
+      p.hitCd = Math.max(0, p.hitCd - dt); p.squash = Math.max(0, p.squash - dt * 5);
+      continue;
+    }
     const ins = input[p.i];
     let dir = (ins.right ? 1 : 0) - (ins.left ? 1 : 0);
     const turbo = charOf(p) === 'lucija' && p.power > 0;
@@ -506,7 +515,7 @@ function updateBall(dt) {
   else if (ball.portal === 1 && ball.x > W + BR) { ball.x = -BR; ball.portal = -1; portalFx = 0.5; }
   if (ball.portal !== 0 && ball.x < BR && ball.vx < 0 && ball.x > -BR * 0.5) { ball.x = BR; ball.vx = Math.abs(ball.vx) * 0.9; }
   if (ball.portal !== 1 && ball.x > W - BR && ball.vx > 0 && ball.x < W + BR * 0.5) { ball.x = W - BR; ball.vx = -Math.abs(ball.vx) * 0.9; }
-  if (ball.y < TOP + BR) { ball.y = TOP + BR; ball.vy = Math.abs(ball.vy) * 0.9; }
+  if (ball.y < ceilY() + BR) { ball.y = ceilY() + BR; ball.vy = Math.abs(ball.vy) * 0.9; }
   // mreža (pravokutnik)
   const cx = Math.max(NET_X - NET_HW, Math.min(NET_X + NET_HW, ball.x));
   const cy = Math.max(NET_TOP, Math.min(GROUND, ball.y));
@@ -742,7 +751,7 @@ function drawHud() {
   ctx.beginPath(); ctx.arc(server === 0 ? NET_X - 118 : NET_X + 118, 43, 5, 0, Math.PI * 2); ctx.fill();
   // imena
   ctx.font = '700 16px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.9)';
-  ctx.fillText(name(0), W * 0.25, 28); ctx.fillText(name(1), W * 0.75, 28);
+  for (const i of [0, 1]) ctx.fillText(name(i) + (online && i === me ? ' (ti)' : solo && i !== me ? ' (računalo)' : ''), i === 0 ? W * 0.25 : W * 0.75, 28);
   for (const p of players) {
     const cx = p.i === 0 ? W * 0.25 : W * 0.75, bw = 120;
     ctx.fillStyle = 'rgba(20,40,70,.45)'; roundRect(cx - bw / 2, 40, bw, 12, 6); ctx.fill();
@@ -752,8 +761,8 @@ function drawHud() {
     if (frac > 0) { roundRect(cx - bw / 2, 40, Math.max(12, bw * frac), 12, 6); ctx.fill(); }
     if (ready) {
       ctx.font = '800 14px system-ui, sans-serif'; ctx.fillStyle = '#fff';
-      const key = document.body.classList.contains('touch') ? '⚡' : (p.i === 0 ? 'S' : (solo ? '' : '↓'));
-      if (!(solo && p.i === 1)) ctx.fillText('⚡ SPREMNO ' + (key && key !== '⚡' ? '(' + key + ')' : ''), cx, 66);
+      const key = document.body.classList.contains('touch') ? '' : ' (↓)';
+      if (p.i === me) ctx.fillText('⚡ SPREMNO' + key, cx, 66);
     }
   }
   if (powerFlash) {
@@ -780,7 +789,7 @@ function drawHud() {
 
 function updatePadStates() {
   for (const el of pads) if (el.dataset.k === 'power') {
-    const p = players[+el.dataset.p];
+    const p = players[me];
     el.classList.toggle('ready', p.power === 0 && p.charge >= 1);
     el.classList.toggle('active', p.power > 0);
   }
@@ -802,17 +811,225 @@ const DT = 1 / 120;
 function frame(now) {
   let el = (now - last) / 1000; last = now;
   if (el > 0.1) el = 0.1;
-  if (mode !== 'pause' && mode !== 'menu' && mode !== 'over') {
+  const guest = online && net && net.role === 'guest';
+  if (guest ? (mode !== 'menu' && mode !== 'over') : (mode !== 'pause' && mode !== 'menu' && mode !== 'over')) {
     acc += el;
-    while (acc >= DT) { step(DT); acc -= DT; }
+    while (acc >= DT) { guest ? guestStep(DT) : step(DT); acc -= DT; }
     shake = Math.max(0, shake - el);
   }
+  if (online) netTick(now);
   draw();
   requestAnimationFrame(frame);
 }
 
+// ---------- igra preko dva mobitela ----------
+// Domaćin (lijevo) vodi loptu, bodove i moći; gost (desno) sam pomiče svog lika i šalje poziciju.
+// Poruke idu preko javnog MQTT posrednika (radi i na mobilnim podacima). ?mock = dvije kartice istog preglednika.
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const TOPIC = 'odbojka-mh/v1/';
+let net = null, netPower = false, guestRs = -1, lastSend = 0;
+const rid = () => Math.random().toString(36).slice(2, 10);
+
+function loadScript(src) {
+  return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
+}
+async function connectBus() {
+  if (/[?&]mock(&|$)/.test(location.search)) {
+    const bc = new BroadcastChannel('odbojka-mock'), subs = {};
+    bc.onmessage = e => { const h = subs[e.data.t]; if (h) h(e.data.o); };
+    return { pub: (t, o) => bc.postMessage({ t, o }), sub: (t, h) => { subs[t] = h; }, end: () => bc.close() };
+  }
+  if (!window.mqtt) await loadScript('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js');
+  for (const url of BROKERS) {      // isti redoslijed na oba mobitela -> isti posrednik
+    try {
+      const c = await new Promise((res, rej) => {
+        const c = window.mqtt.connect(url, { clientId: 'o' + rid(), clean: true, keepalive: 20, reconnectPeriod: 0, connectTimeout: 6000 });
+        const to = setTimeout(() => { c.end(true); rej(); }, 7000);
+        c.on('connect', () => { clearTimeout(to); res(c); });
+        c.on('error', () => {});
+        c.on('close', () => { clearTimeout(to); rej(); });
+      });
+      c.options.reconnectPeriod = 1500;
+      const subs = {};
+      c.on('message', (t, pl) => { const h = subs[t]; if (!h) return; let o; try { o = JSON.parse(pl.toString()); } catch (e) { return; } h(o); });
+      return { pub: (t, o) => { if (c.connected) c.publish(t, JSON.stringify(o), { qos: 0 }); },
+               sub: (t, h) => { subs[t] = h; c.subscribe(t, { qos: 0 }); }, end: () => c.end(true) };
+    } catch (e) { /* sljedeći posrednik */ }
+  }
+  throw new Error('nema veze');
+}
+
+function showRoom(title, code, status, joining) {
+  hideAll();
+  document.getElementById('roomTitle').textContent = title;
+  document.getElementById('roomCode').textContent = code || '';
+  document.getElementById('roomStatus').textContent = status || '';
+  document.getElementById('joinBox').classList.toggle('hidden2', !joining);
+  document.getElementById('room').classList.remove('hidden');
+}
+function roomStatus(t) { document.getElementById('roomStatus').textContent = t; }
+
+async function hostRoom() {
+  leaveNet(false);
+  const code = String(1000 + Math.floor(Math.random() * 9000));
+  showRoom('Tvoja soba', '', 'Spajam se…');
+  let bus;
+  try { bus = await connectBus(); } catch (e) { roomStatus('Nema veze s internetom ili je poslužitelj nedostupan. Pokušaj ponovno.'); return; }
+  const my = net = { role: 'host', code, bus, lastRx: 0, guestId: null };
+  bus.sub(TOPIC + code + '/g', m => { if (net === my) onHostMsg(m); });
+  showRoom('Tvoja soba', code, 'Reci prijatelju ovu šifru. Čekam da uđe…');
+}
+function onHostMsg(m) {
+  if (!m || typeof m !== 'object') return;
+  const now = performance.now();
+  if (m.t === 'join' && typeof m.id === 'string') {
+    if (online && m.id !== net.guestId && now - net.lastRx < 4000) return;   // soba je puna
+    net.guestId = m.id; net.lastRx = now;
+    pick[0] = myPick; pick[1] = Math.min(3, Math.max(0, m.ch | 0));
+    fixedW = Math.max(naturalW(), Math.min(1600, m.W | 0));
+    online = true; me = 0; solo = false; netPower = false;
+    resize();
+    net.bus.pub(TOPIC + net.code + '/h', { t: 'start', id: m.id, ch: myPick, W: fixedW });
+    newMatch(false);
+    return;
+  }
+  if (m.id !== net.guestId) return;
+  net.lastRx = now;
+  if (m.t === 'i' && online) {
+    const p = players[1];
+    p.x = +m.x || p.x; p.y = +m.y || p.y; p.vx = +m.vx || 0; p.vy = +m.vy || 0; p.ground = !!m.g;
+    if (m.pw) netPower = true;
+  } else if (m.t === 'bye') dropNet('Prijatelj je izašao iz igre.');
+}
+
+async function joinRoom(code) {
+  code = String(code || '').replace(/\D/g, '');
+  if (code.length !== 4) { roomStatus('Šifra ima 4 broja.'); return; }
+  leaveNet(false);
+  roomStatus('Spajam se…');
+  let bus;
+  try { bus = await connectBus(); } catch (e) { roomStatus('Nema veze s internetom ili je poslužitelj nedostupan. Pokušaj ponovno.'); return; }
+  const id = rid();
+  const my = net = { role: 'guest', code, bus, id, lastRx: 0 };
+  bus.sub(TOPIC + code + '/h', m => { if (net === my) onGuestMsg(m); });
+  roomStatus('Tražim sobu ' + code + '…');
+  let tries = 0;
+  const iv = setInterval(() => {
+    if (net !== my || online) return clearInterval(iv);
+    if (++tries > 10) { clearInterval(iv); leaveNet(false); roomStatus('Soba ' + code + ' nije pronađena. Provjeri šifru i je li prijatelj napravio sobu.'); return; }
+    bus.pub(TOPIC + code + '/g', { t: 'join', id, ch: myPick, W: naturalW() });
+  }, 700);
+}
+function onGuestMsg(m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'start' && m.id === net.id) {
+    online = true; me = 1; solo = false; guestRs = -1;
+    pick[0] = Math.min(3, Math.max(0, m.ch | 0)); pick[1] = myPick;
+    fixedW = Math.max(800, Math.min(1600, m.W | 0));
+    resize();
+    score = [0, 0]; sets = [0, 0]; setLog = []; smokes = []; mode = 'serve';
+    for (const p of players) { p.charge = 0; p.power = 0; p.s = 1; p.trail = []; }
+    resetPositions();
+    hideAll();
+    document.body.classList.add('playing');
+    document.getElementById('pauseBtn').style.display = 'block';
+    net.lastRx = performance.now();
+    return;
+  }
+  if (!online) return;
+  net.lastRx = performance.now();
+  if (m.t === 's') applySnap(m);
+  else if (m.t === 'bye') dropNet('Prijatelj je izašao iz igre.');
+}
+
+const r1 = v => Math.round(v * 10) / 10;
+function snapshot() {
+  return { t: 's', m: mode,
+    b: [r1(ball.x), r1(ball.y), r1(ball.vx), r1(ball.vy), +ball.spin.toFixed(2), ball.portal, ball.held ? 1 : 0],
+    p: players.map(p => [r1(p.x), r1(p.y), r1(p.vx), r1(p.vy), +p.s.toFixed(3), +p.power.toFixed(2), +p.charge.toFixed(3), +p.squash.toFixed(2), p.ground ? 1 : 0]),
+    sm: smokes.map(c => [r1(c.x), r1(c.y), r1(c.r), c.owner, +c.ph.toFixed(2), +(c.hit || 0).toFixed(2), r1(c.vx)]),
+    sc: score, st: sets, sv: server, bn: banner, bs: bannerSub, ls: lastScorer, px: +portalFx.toFixed(2),
+    pf: powerFlash ? [powerFlash.i, +powerFlash.t.toFixed(2), powerFlash.text] : 0, rs: resetSeq, w: matchWinner, lg: setLog };
+}
+function applySnap(m) {
+  const prevMode = mode, prevPts = score[0] + score[1];
+  mode = String(m.m);
+  [ball.x, ball.y, ball.vx, ball.vy, ball.spin, ball.portal] = m.b; ball.held = !!m.b[6];
+  const h = players[0], a = m.p[0];
+  [h.x, h.y, h.vx, h.vy, h.s, h.power, h.charge, h.squash] = a; h.ground = !!a[8];
+  const g = players[1], b = m.p[1];
+  g.s = b[4]; g.power = b[5]; g.charge = b[6];
+  smokes = m.sm.map(c => ({ x: c[0], y: c[1], r: c[2], owner: c[3], ph: c[4], hit: c[5], vx: c[6], born: 0 }));
+  score = m.sc; sets = m.st; server = m.sv; banner = m.bn; bannerSub = m.bs; lastScorer = m.ls; portalFx = m.px;
+  powerFlash = m.pf ? { i: m.pf[0], t: m.pf[1], text: m.pf[2] } : null;
+  setLog = m.lg || [];
+  if (score[0] + score[1] !== prevPts) shake = 0.25;
+  if (m.rs !== guestRs) {            // novi servis: moj lik na početnu poziciju
+    guestRs = m.rs;
+    g.x = g.home; g.y = GROUND - PR * g.s; g.vx = 0; g.vy = 0; g.ground = true;
+  }
+  if (mode === 'over' && prevMode !== 'over') showOver(m.w);
+  if (mode !== 'over' && prevMode === 'over') {
+    hideAll(); document.body.classList.add('playing'); document.getElementById('pauseBtn').style.display = 'block';
+  }
+}
+function guestStep(dt) {
+  readInput();
+  if (mode === 'serve' || mode === 'play') updatePlayers(dt);
+  else for (const p of players) { p.vx *= 0.8; applyGravity(p, dt); }
+  // lopta i dim se nastavljaju kretati do sljedeće poruke domaćina
+  if (mode === 'play') {
+    updateBall(dt); collideSmokes();
+    if (ball.y + BR > GROUND) { ball.y = GROUND - BR; ball.vy = 0; }
+  }
+  for (const c of smokes) { c.x += c.vx * dt; c.ph += dt; c.hit = Math.max(0, (c.hit || 0) - dt); }
+  portalFx = Math.max(0, portalFx - dt);
+  if (powerFlash) { powerFlash.t -= dt; if (powerFlash.t <= 0) powerFlash = null; }
+  for (const p of players) {
+    if (charOf(p) === 'lucija' && p.power > 0) { p.trail.push([p.x, p.y]); if (p.trail.length > 8) p.trail.shift(); }
+    else if (p.trail.length) p.trail.shift();
+  }
+}
+let guestPw = false;
+function netTick(now) {
+  if (!net) return;
+  if (net.role === 'guest' && input[me].power) guestPw = true;
+  if (now - lastSend >= 50) {          // 20 poruka u sekundi
+    lastSend = now;
+    if (net.role === 'host') net.bus.pub(TOPIC + net.code + '/h', snapshot());
+    else {
+      const p = players[me];
+      net.bus.pub(TOPIC + net.code + '/g', { t: 'i', id: net.id, x: r1(p.x), y: r1(p.y), vx: r1(p.vx), vy: r1(p.vy), g: p.ground ? 1 : 0, pw: guestPw ? 1 : 0 });
+      guestPw = false;
+    }
+  }
+  if (net.lastRx && now - net.lastRx > 6000) dropNet('Veza s prijateljem je prekinuta.');
+}
+function leaveNet(sayBye) {
+  if (net) {
+    try {
+      if (sayBye) net.bus.pub(TOPIC + net.code + (net.role === 'host' ? '/h' : '/g'), { t: 'bye', id: net.role === 'host' ? 'h' : net.id });
+    } catch (e) {}
+    const bus = net.bus; setTimeout(() => { try { bus.end(); } catch (e) {} }, 300);
+  }
+  net = null; online = false; me = 0; fixedW = 0;
+  resize();
+}
+function dropNet(msg) {
+  leaveNet(false);
+  mode = 'over';
+  document.body.classList.remove('playing');
+  document.getElementById('pauseBtn').style.display = 'none';
+  hideAll();
+  document.getElementById('overTitle').textContent = msg;
+  document.getElementById('overSets').textContent = '';
+  document.getElementById('btnAgain').style.display = 'none';
+  document.getElementById('overWait').textContent = '';
+  document.getElementById('over').classList.remove('hidden');
+}
+
 // ---------- izbornici ----------
-function hideAll() { for (const id of ['menu', 'pause', 'over']) document.getElementById(id).classList.add('hidden'); }
+function hideAll() { for (const id of ['menu', 'pause', 'over', 'room']) document.getElementById(id).classList.add('hidden'); }
 function goFull() {
   const el = document.documentElement;
   if (!document.fullscreenElement && el.requestFullscreen && matchMedia('(pointer: coarse)').matches) {
@@ -822,31 +1039,51 @@ function goFull() {
   }
 }
 function togglePause() {
+  const box = document.getElementById('pause');
+  if (online) { box.classList.toggle('hidden'); return; }       // preko mreže se igra ne zaustavlja
   if (mode === 'pause') { hideAll(); mode = pausedFrom; last = performance.now(); return; }
   if (mode === 'menu' || mode === 'over') return;
   pausedFrom = mode; mode = 'pause';
-  document.getElementById('pause').classList.remove('hidden');
+  box.classList.remove('hidden');
 }
 function toMenu() {
-  hideAll(); mode = 'menu'; banner = '';
+  if (net) leaveNet(true);
+  hideAll(); mode = 'menu'; banner = ''; powerFlash = null; smokes = [];
   document.body.classList.remove('playing');
   document.getElementById('pauseBtn').style.display = 'none';
   document.getElementById('menu').classList.remove('hidden');
-  resetPositions(); ball.x = W / 2; ball.y = 200;
+  resetPositions(); ball.x = W / 2; ball.y = 200; ball.portal = -1;
 }
-document.getElementById('btn2p').onclick = () => { goFull(); newMatch(false); resize(); };
-document.getElementById('btn1p').onclick = () => { goFull(); newMatch(true); resize(); };
+document.getElementById('btn1p').onclick = () => {
+  goFull(); if (net) leaveNet(false);
+  me = 0; pick[0] = myPick;
+  const others = [0, 1, 2, 3].filter(k => k !== myPick); pick[1] = others[Math.floor(Math.random() * others.length)];
+  newMatch(true); resize();
+};
+document.getElementById('btnHost').onclick = () => { goFull(); hostRoom(); };
+document.getElementById('btnJoin').onclick = () => {
+  showRoom('Uđi u sobu', '', 'Upiši šifru koju ti je dao prijatelj.', true);
+  const inp = document.getElementById('codeIn'); inp.value = ''; setTimeout(() => inp.focus(), 50);
+};
+document.getElementById('btnGo').onclick = () => { goFull(); joinRoom(document.getElementById('codeIn').value); };
+document.getElementById('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btnGo').click(); });
+document.getElementById('btnCancel').onclick = toMenu;
 document.getElementById('pauseBtn').onclick = togglePause;
 document.getElementById('btnResume').onclick = togglePause;
 document.getElementById('btnQuit').onclick = toMenu;
-document.getElementById('btnAgain').onclick = () => newMatch(solo);
+document.getElementById('btnAgain').onclick = () => {
+  if (online && net && net.role === 'host') { hideAll(); newMatch(false); }
+  else if (!online) newMatch(true);
+};
 document.getElementById('btnMenu').onclick = toMenu;
 document.getElementById('pauseBtn').addEventListener('touchend', e => { e.preventDefault(); togglePause(); });
+window.addEventListener('pagehide', () => { if (net) leaveNet(true); });
 
 resize();
 toMenu();
 requestAnimationFrame(frame);
-window.__game = { players, ball, step, get smokes() { return smokes; }, get mode() { return mode; }, get score() { return score; }, get sets() { return sets; } };
+window.__game = { players, ball, step, get smokes() { return smokes; }, get mode() { return mode; }, get score() { return score; }, get sets() { return sets; },
+  get online() { return online; }, get net() { return net; }, get me() { return me; }, get pick() { return pick; } };
 })();
 </script>
 </body>
